@@ -241,7 +241,7 @@ function getMenuConfig() {
     style: Number(db.bot.menuStyle) || 1,
     showInfo: db.bot.menuInfo,
     customUrl: db.bot.menuImage || "",
-    image: db.bot.menuImage || C.BOT_IMAGE || "https://i.ibb.co/3sX4Q4y/placeholder.jpg"
+    image: db.bot.menuImage || C.BOT_IMAGE || "https://u.pone.rs/apmhkqqa.mp4"
   };
 }
 
