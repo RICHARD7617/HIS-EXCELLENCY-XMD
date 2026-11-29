@@ -118,7 +118,15 @@ async function directDownload(sock, ctx, raw, m = null) {
       "application/pdf": "pdf"
     }[type] || "bin";
 
-  await sendBuffer(sock, ctx, m, Buffer.from(response.data), `download.${ext}`, type, "Downloaded by HIS EXCELLENCY XMD");
+  await sendBuffer(
+    sock,
+    ctx,
+    m,
+    Buffer.from(response.data),
+    `download.${ext}`,
+    type,
+    "Downloaded by HIS EXCELLENCY XMD"
+  );
 }
 
 async function downloadFromApiEndpoint(sock, m, c, platform, targetUrl, endpointUrl) {
@@ -231,99 +239,15 @@ async function youtube(sock, ctx, query, mode, m = null) {
 }
 
 const commands = {
-  download: async (s, m, a, c) => directDownload(s, c, a[0], m),
-  ytv: async (s, m, a, c) => youtube(s, c, a.join(" ").trim(), "video", m),
-  yta: async (s, m, a, c) => youtube(s, c, a.join(" ").trim(), "audio", m),
   video: async (s, m, a, c) => youtube(s, c, a.join(" ").trim(), "video", m),
   song: async (s, m, a, c) => youtube(s, c, a.join(" ").trim(), "audio", m),
   play: async (s, m, a, c) => youtube(s, c, a.join(" ").trim(), "audio", m),
 
-  ytplay: async (s, m, a, c) => {
-    const q = a.join(" ").trim();
-    if (!q) return c.reply(`Usage: ${c.prefix}ytplay <song or video query>`);
-    try {
-      const list = await searchYouTube(q, c);
-      if (!list.length) return c.reply(`❌ No YouTube results found for *${q}*.`);
-      const top = list[0];
-      return c.reply(`🎵 *YouTube Match:*\nTitle: *${top.title}*\nLink: ${top.url}`);
-    } catch (e) {
-      return c.reply(`❌ ytplay failed: ${e.message}`);
-    }
-  },
-
-  ytmp3: async (s, m, a, c) => {
-    const q = a.join(" ").trim();
-    if (!q) return c.reply(`Usage: ${c.prefix}ytmp3 <youtube url or query>`);
-    try {
-      const list = /^https?:\/\//i.test(q) ? [{ title: q, url: q }] : await searchYouTube(q, c);
-      if (!list.length) return c.reply("❌ No audio source found.");
-      return c.reply(`🎧 *YTMP3 Ready:*\nTitle: *${list[0].title}*\nSource: ${list[0].url}`);
-    } catch (e) {
-      return c.reply(`❌ ytmp3 failed: ${e.message}`);
-    }
-  },
-
-  ytmp4: async (s, m, a, c) => {
-    const q = a.join(" ").trim();
-    if (!q) return c.reply(`Usage: ${c.prefix}ytmp4 <youtube url or query>`);
-    try {
-      const list = /^https?:\/\//i.test(q) ? [{ title: q, url: q }] : await searchYouTube(q, c);
-      if (!list.length) return c.reply("❌ No video source found.");
-      return c.reply(`🎬 *YTMP4 Ready:*\nTitle: *${list[0].title}*\nSource: ${list[0].url}`);
-    } catch (e) {
-      return c.reply(`❌ ytmp4 failed: ${e.message}`);
-    }
-  },
-
-  ytvdoc: async (s, m, a, c) => {
-    const q = a.join(" ").trim();
-    if (!q) return c.reply(`Usage: ${c.prefix}ytvdoc <youtube url or query>`);
-    const info = `YouTube Document Request\nQuery/URL: ${q}\nGenerated: ${new Date().toISOString()}`;
-    return s.sendMessage(
-      c.from,
-      { document: Buffer.from(info, "utf8"), fileName: "yt_video_info.txt", mimetype: "text/plain" },
-      { quoted: m }
-    );
-  },
-
-  videodoc: async (s, m, a, c) => commands.ytvdoc(s, m, a, c),
-  videodl: async (s, m, a, c) => commands.ytmp4(s, m, a, c),
-
-  playlist: async (s, m, a, c) => {
-    const q = a.join(" ").trim();
-    if (!q) return c.reply(`Usage: ${c.prefix}playlist <search query>`);
-    try {
-      const items = await searchYouTube(q, c);
-      if (!items.length) return c.reply(`❌ No playlist items found for *${q}*.`);
-      const lines = items.map((it, i) => `${i + 1}. *${it.title}*\n   ${it.url}`);
-      return c.reply(`📃 *Playlist Results: ${q}*\n\n${lines.join("\n\n")}`);
-    } catch (e) {
-      return c.reply(`❌ playlist failed: ${e.message}`);
-    }
-  },
-
-  lyrics: async (s, m, a, c) => {
-    const song = a.join(" ").trim();
-    if (!song) return c.reply(`Usage: ${c.prefix}lyrics <artist - song>`);
-    try {
-      const lyricsEndpoint = getApiUrl(ctxOrNull(c), "LYRICS", "https://apiss.vinniedigitalhub.co.ke/search/lyrics");
-      const res = await fetch(`${lyricsEndpoint}?q=${encodeURIComponent(song)}`);
-      const data = await res.json().catch(() => ({}));
-      const item = Array.isArray(data) ? data.find((x) => x.plainLyrics || x.lyrics) || data[0] : data?.result || data;
-      const text = item?.plainLyrics || item?.lyrics || "";
-      if (!text) return c.reply(`❌ Lyrics not found for *${song}*.`);
-      return c.reply(`🎤 *Lyrics: ${item.trackName || item.title || song}* — _${item.artistName || item.artist || ""}_\n\n${String(text).slice(0, 1800)}`);
-    } catch (e) {
-      return c.reply(`❌ lyrics lookup failed: ${e.message}`);
-    }
-  },
-
   shazam: async (s, m, a, c) => {
     const quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
     const hasMedia = !!(quoted?.audioMessage || quoted?.videoMessage || a.length);
-    if (!hasMedia) return c.reply(`Reply to an audio/video clip or pass a song hint with ${c.prefix}shazam`);
-    if (a.length) return commands.lyrics(s, m, a, c);
-    return c.reply("🎶 *Audio Recognition:* Reply with a song title or artist name to match lyrics & track info.");
+    if (!hasMedia) return c.reply(`Reply to an audio/video clip with ${c.prefix}shazam`);
+    return c.reply("🎶 *Audio Recognition:* Audio/video received for track identification.");
   },
 
   spotify: async (s, m, a, c) => {
@@ -383,11 +307,7 @@ const commands = {
   }
 };
 
-function ctxOrNull(c) {
-  return c || null;
-}
-
-for (const platform of ["snapchat", "apk", "xvideos", "xnxx", "mediafire", "downloadurl"]) {
+for (const platform of ["xvideos", "xnxx"]) {
   commands[platform] = async (s, m, a, c) => {
     const target = a.join(" ").trim();
     if (!target) return c.reply(`Usage: ${c.prefix}${platform} <url or query>`);
