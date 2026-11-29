@@ -1179,35 +1179,86 @@ const commands = {
     }
   },
 
-  save: async (s, m, a, c) => {
+savestatus: async (s, m, a, c) => {
     if (!c.isOwner) return;
-    const res = await viewonce.openFromReply(m, s)
-    if (res.found) {
+
+    // 1. Try view-once first
+    const res = await viewonce.openFromReply(m, s);
+    if (res && res.found && res.buffer) {
       await viewonce.sendOpened(
         s,
         c.from,
         res.found,
         res.buffer,
-        res.found.media.caption || "💾 *Saved Media / Status*"
+        res.found.media?.caption || "💾 *Saved Media / Status*"
       );
       return;
     }
-    const quotedText = m.message?.extendedTextMessage?.contextInfo?.quotedMessage?.conversation ||
-      m.message?.extendedTextMessage?.contextInfo?.quotedMessage?.extendedTextMessage?.text;
+
+    // 2. Unwrap quoted message (including ephemeral wrappers)
+    const ci =
+      m.message?.extendedTextMessage?.contextInfo ||
+      m.message?.imageMessage?.contextInfo ||
+      m.message?.videoMessage?.contextInfo;
+
+    let quoted = ci?.quotedMessage;
+    for (let i = 0; i < 6 && quoted?.ephemeralMessage?.message; i++) {
+      quoted = quoted.ephemeralMessage.message;
+    }
+
+    if (!quoted) {
+      return c.reply("Reply to a status, view-once, or media message with " + c.prefix + "save");
+    }
+
+    // 3. Handle regular quoted video, image, or audio (like a replied 0:30 video)
+    const mediaMap = [
+      ["videoMessage", "video", "video/mp4"],
+      ["imageMessage", "image", "image/jpeg"],
+      ["audioMessage", "audio", "audio/mpeg"]
+    ];
+
+    for (const [msgKey, kind, defaultMime] of mediaMap) {
+      const mediaObj = quoted[msgKey];
+      if (mediaObj) {
+        const stream = await downloadContentFromMessage(mediaObj, kind);
+        const chunks = [];
+        for await (const chunk of stream) chunks.push(chunk);
+        const buffer = Buffer.concat(chunks);
+
+        const caption = mediaObj.caption || " *🔥༒𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲' 𝐗𝐦𝐝 𝟎𝟎𝟏™༒🔥 𝐢𝐬 𝐨𝐧 𝐟𝐢𝐫𝐞🔥 / Status*";
+        if (kind === "audio") {
+          await s.sendMessage(
+            c.from,
+            { audio: buffer, mimetype: mediaObj.mimetype || defaultMime, ptt: Boolean(mediaObj.ptt) },
+            { quoted: m }
+          );
+        } else {
+          await s.sendMessage(
+            c.from,
+            { [kind]: buffer, mimetype: mediaObj.mimetype || defaultMime, caption },
+            { quoted: m }
+          );
+        }
+        return;
+      }
+    }
+
+    // 4. Fallback to quoted text
+    const quotedText =
+      quoted.conversation ||
+      quoted.extendedTextMessage?.text ||
+      quoted.documentWithCaptionMessage?.message?.documentMessage?.caption;
+
     if (quotedText) {
       return c.reply("💾 *Saved Text:*\n\n" + quotedText);
     }
-    return c.reply("Reply to a status or media message with " + c.prefix + "savestatus");
+
+    return c.reply("Reply to a status, view-once, or media message with " + c.prefix + "save");
   },
 
   save: async (s, m, a, c) => {
     return commands.savestatus(s, m, a, c);
   },
-
-
-
-
-
 
 
   };
