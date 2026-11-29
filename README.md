@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://fei-xmd.benfeilab.com">
-    <img src="https://res.cloudinary.com/dqxlb29uz/image/upload/v1794998818/avatars/url-ff1f3e4e-396b-4bb3-866c-8417344022a8.jpg" alt="🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 WhatsApp bot by Benfei Tech" width="720">
+    <img src="https://u.pone.rs/hjbllvpk.jpeg" alt="🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 WhatsApp bot by His Excellency" width="720">
   </a>
 </p>
 
