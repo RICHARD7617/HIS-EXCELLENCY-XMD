@@ -152,7 +152,7 @@ const commands = {
   antidelete: async (s, m, a, c) => handleToggle(c, "antidelete", "Anti-Delete"),
 
   // ================= CONTACT TOOLS =================
-    vv: async (s, m, a, c) => {
+      vv: async (s, m, a, c) => {
     try {
       let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
       if (!quoted) return c.reply("❌ Please reply to a View Once message.");
@@ -174,9 +174,12 @@ const commands = {
 
       const media = targetMsg[type];
 
-      // Check if the mediaKey is actually there
-      if (!media.mediaKey && !media.directPath) {
-        return c.reply("❌ *Media key missing.* This happens when WhatsApp blocks the decryption key for older View Once messages. Please send a NEW View Once after the bot is online, then reply .vv");
+      // 🔍 DEBUG: Print the keys to Render logs to see what WhatsApp sent
+      console.log("[VV DEBUG] Media Keys:", Object.keys(media));
+
+      // Check for missing keys
+      if (!media.mediaKey || !media.directPath) {
+        return c.reply("❌ *Cannot open.* WhatsApp stripped the encryption key. This happens when you send a View Once from your own phone and try to open it. Ask a friend to send one, then reply.");
       }
 
       const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
