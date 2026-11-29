@@ -152,51 +152,66 @@ const commands = {
   antidelete: async (s, m, a, c) => handleToggle(c, "antidelete", "Anti-Delete"),
 
   // ================= CONTACT TOOLS =================
-      vv: async (s, m, a, c) => {
+  vv: async (s, m, a, c) => {
     try {
+      console.log("[VV] Command triggered!");
+
+      // 1. Get the quoted message
       let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-      if (!quoted) return c.reply("❌ Please reply to a View Once message.");
-      
+      if (!quoted) {
+        console.log("[VV] No quoted message found.");
+        return c.reply("❌ Please reply to a View Once message.");
+      }
+
+      // 2. Dig deeper if needed
       if (quoted.extendedTextMessage?.contextInfo?.quotedMessage) {
         quoted = quoted.extendedTextMessage.contextInfo.quotedMessage;
       }
 
+      // 3. Unwrap the View Once
       let targetMsg = quoted.viewOnceMessageV2?.message || 
                       quoted.viewOnceMessageV2Extension?.message || 
                       quoted.viewOnceMessage?.message || 
                       quoted;
 
       const type = Object.keys(targetMsg)[0];
+      console.log("[VV] Detected Type:", type);
 
       if (!["imageMessage", "videoMessage"].includes(type)) {
-        return c.reply("❌ This is not a View Once image or video.");
+        return c.reply("❌ The replied message is not a View Once image or video.");
       }
 
       const media = targetMsg[type];
+      console.log("[VV] Media URL exists:", !!media.url);
+      console.log("[VV] Media directPath exists:", !!media.directPath);
+      console.log("[VV] Media Key exists:", !!media.mediaKey);
 
-      // 🔍 DEBUG: Print the keys to Render logs to see what WhatsApp sent
-      console.log("[VV DEBUG] Media Keys:", Object.keys(media));
-
-      // Check for missing keys
-      if (!media.mediaKey || !media.directPath) {
-        return c.reply("❌ *Cannot open.* WhatsApp stripped the encryption key. This happens when you send a View Once from your own phone and try to open it. Ask a friend to send one, then reply.");
+      // 4. If WhatsApp stripped the URL, we can't download it.
+      if (!media.url) {
+        return c.reply("❌ *Error:* WhatsApp stripped the URL for this media. This happens when you send a View Once from your own phone and try to open it. Please ask a friend to send a View Once, then reply to it.");
       }
 
-      const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-      const stream = await downloadContentFromMessage(media, type.replace("Message", ""));
-      
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) {
-        buffer = Buffer.concat([buffer, chunk]);
-      }
+      // 5. Download directly using axios to bypass Baileys decryption issues
+      const axios = require("axios");
+      const response = await axios.get(media.url, {
+        headers: { "User-Agent": "WhatsApp/2.23.20.0" },
+        responseType: "arraybuffer"
+      });
 
+      const buffer = Buffer.from(response.data, "binary");
+      console.log("[VV] Downloaded buffer size:", buffer.length);
+
+      // 6. Send the media back
       await s.sendMessage(c.from, { 
         [type.replace("Message", "")]: buffer, 
         caption: `📸 *View Once Opened*` 
       }, { quoted: m });
 
+      console.log("[VV] Successfully sent!");
+
     } catch (err) {
-      c.reply(`❌ Failed: ${err.message}`);
+      console.error("[VV] CRITICAL ERROR:", err.message);
+      c.reply(`❌ Failed to open View Once: ${err.message}`);
     }
   },
 
