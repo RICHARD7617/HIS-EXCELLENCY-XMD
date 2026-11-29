@@ -4,21 +4,21 @@ const C = require("../config");
 const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
-const viewonce = require("../lib/viewonce");
+const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
 
 // UNIVERSAL TOGGLE HELPER
 async function handleToggle(ctx, key, label) {
   const db = ctx.db();
   if (!db.bot) db.bot = {};
   if (!db.groups) db.groups = {};
-  
+
   const isGroup = ctx.isGroup;
   const targetObj = isGroup ? (db.groups[ctx.from] ||= {}) : db.bot;
-  
+
   const requested = ctx.args?.[0]?.toLowerCase();
   const defaultValue = isGroup ? false : true;
   let currentState = targetObj[key] ?? defaultValue;
-  
+
   if (requested === "on") {
     targetObj[key] = true;
   } else if (requested === "off") {
@@ -89,25 +89,112 @@ function getSudoList(ctx) {
   return db;
 }
 
+// ------------------------------------------------------------
+//  View-once / media helpers
+// ------------------------------------------------------------
+// Peel off wrapper layers (ephemeral, view-once v1/v2/v2-extension)
+function unwrap(m) {
+  for (let i = 0; i < 6 && m; i++) {
+    const inner =
+      m.ephemeralMessage?.message ||
+      m.viewOnceMessageV2?.message ||
+      m.viewOnceMessageV2Extension?.message ||
+      m.viewOnceMessage?.message ||
+      m.documentWithCaptionMessage?.message;
+    if (!inner) break;
+    m = inner;
+  }
+  return m;
+}
+
+// First real content key of a message (skips metadata keys)
+const typeOf = (m) =>
+  Object.keys(m || {}).find((k) => k !== "messageContextInfo" && k !== "senderKeyDistributionMessage");
+
+// Decrypt + download media into a Buffer
+async function downloadBuffer(media, kind) {
+  const stream = await downloadContentFromMessage(media, kind); // kind: image | video | audio | document
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
+// Open the view-once message the owner replied to.
+// toOwnerDM = true sends the result privately to the owner's chat.
+async function openViewOnce(s, m, c, toOwnerDM) {
+  if (!c.isOwner) return c.reply("❌ Owner only.");
+
+  // 1. Find the replied-to (quoted) message, whatever the reply type is
+  const outer = unwrap(m.message);
+  const ctxInfo = outer?.[typeOf(outer)]?.contextInfo;
+  if (!ctxInfo?.quotedMessage) return c.reply("❌ Reply to a view-once photo, video or voice note.");
+
+  // 2. Unwrap the view-once layers and find the media
+  const target = unwrap(ctxInfo.quotedMessage);
+  const type = typeOf(target);
+  console.log("[VV] Detected type:", type);
+  if (!["imageMessage", "videoMessage", "audioMessage"].includes(type)) {
+    return c.reply("❌ That message is not a view-once image, video or voice note.");
+  }
+  const media = target[type];
+  if (!media?.mediaKey) return c.reply("❌ WhatsApp did not include the media key, so it can't be opened.");
+
+  // 3. Decrypt and download
+  const kind = type.replace("Message", ""); // image | video | audio
+  let buffer;
+  try {
+    buffer = await downloadBuffer(media, kind);
+  } catch (e) {
+    console.log("[VV] download failed:", e.message);
+    return c.reply("❌ Could not download it. The media may have expired or been deleted from WhatsApp's servers.");
+  }
+  if (!buffer || !buffer.length) return c.reply("❌ Download returned an empty file.");
+  console.log("[VV] Downloaded bytes:", buffer.length);
+
+  // 4. Work out where to send it (same chat, or the owner's inbox for .vv2)
+  let dest = c.from;
+  if (toOwnerDM) {
+    const num = String(c.db()?.bot?.ownerNumber || C.OWNER_NUMBER || process.env.OWNER_NUMBER || "").replace(/\D/g, "");
+    const self = String(s.user?.id || "").split(":")[0].split("@")[0];
+    dest = (num || self) + "@s.whatsapp.net";
+  }
+
+  // 5. Send it
+  const caption = "👁️ View once opened";
+  if (kind === "audio") {
+    await s.sendMessage(dest, {
+      audio: buffer,
+      mimetype: media.mimetype || "audio/ogg; codecs=opus",
+      ptt: !!media.ptt,
+    });
+  } else {
+    await s.sendMessage(dest, {
+      [kind]: buffer,
+      caption: media.caption ? caption + "\n" + media.caption : caption,
+    });
+  }
+  if (toOwnerDM && dest !== c.from) await c.reply("✅ Sent to your inbox.");
+}
+
 const commands = {
   // ================= OWNER CONTROLS =================
   setprefix: async (s, m, a, c) => {
     if (!c.isOwner) return;
     if (!a[0]) return c.reply("Provide a prefix.");
-    const db = c.db(); db.bot.prefix = a[0]; c.saveDB(db); C.PREFIX = a[0];
+    const db = c.db(); db.bot ||= {}; db.bot.prefix = a[0]; c.saveDB(db); C.PREFIX = a[0];
     c.reply(`✅ Prefix set to: *${a[0]}*`);
   },
   prefix: async (s, m, a, c) => c.reply(`Current prefix: *${c.prefix}*`),
   mode: async (s, m, a, c) => c.reply(`Current mode: *${C.MODE}*`),
-  
+
   public: async (s, m, a, c) => {
     if (!c.isOwner) return;
-    const db = c.db(); db.bot.mode = "PUBLIC"; c.saveDB(db); C.MODE = "PUBLIC";
+    const db = c.db(); db.bot ||= {}; db.bot.mode = "PUBLIC"; c.saveDB(db); C.MODE = "PUBLIC";
     c.reply("✅ Bot is now in *PUBLIC* mode.");
   },
   private: async (s, m, a, c) => {
     if (!c.isOwner) return;
-    const db = c.db(); db.bot.mode = "PRIVATE"; c.saveDB(db); C.MODE = "PRIVATE";
+    const db = c.db(); db.bot ||= {}; db.bot.mode = "PRIVATE"; c.saveDB(db); C.MODE = "PRIVATE";
     c.reply("🔒 Bot is now in *PRIVATE* mode.");
   },
   pair: async (s, m, a, c) => {
@@ -123,7 +210,7 @@ const commands = {
   restart: async (s, m, a, c) => {
     if (!c.isOwner) return;
     await c.reply("🔄 Restarting...");
-    setTimeout(() => process.exit(0), 1000); 
+    setTimeout(() => process.exit(0), 1000);
   },
   getsettings: async (s, m, a, c) => {
     if (!c.isOwner) return;
@@ -152,73 +239,26 @@ const commands = {
   antidelete: async (s, m, a, c) => handleToggle(c, "antidelete", "Anti-Delete"),
 
   // ================= CONTACT TOOLS =================
+  // .vv  = open the view-once in the same chat
+  // .vv2 = open the view-once and send it to your own inbox
   vv: async (s, m, a, c) => {
     try {
-      console.log("[VV] Command triggered!");
-
-      // 1. Get the quoted message
-      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-      if (!quoted) {
-        console.log("[VV] No quoted message found.");
-        return c.reply("❌ Please reply to a View Once message.");
-      }
-
-      // 2. Dig deeper if needed
-      if (quoted.extendedTextMessage?.contextInfo?.quotedMessage) {
-        quoted = quoted.extendedTextMessage.contextInfo.quotedMessage;
-      }
-
-      // 3. Unwrap the View Once
-      let targetMsg = quoted.viewOnceMessageV2?.message || 
-                      quoted.viewOnceMessageV2Extension?.message || 
-                      quoted.viewOnceMessage?.message || 
-                      quoted;
-
-      const type = Object.keys(targetMsg)[0];
-      console.log("[VV] Detected Type:", type);
-
-      if (!["imageMessage", "videoMessage"].includes(type)) {
-        return c.reply("❌ The replied message is not a View Once image or video.");
-      }
-
-      const media = targetMsg[type];
-      console.log("[VV] Media URL exists:", !!media.url);
-      console.log("[VV] Media directPath exists:", !!media.directPath);
-      console.log("[VV] Media Key exists:", !!media.mediaKey);
-
-      // 4. If WhatsApp stripped the URL, we can't download it.
-      if (!media.url) {
-        return c.reply("❌ *Error:* WhatsApp stripped the URL for this media. This happens when you send a View Once from your own phone and try to open it. Please ask a friend to send a View Once, then reply to it.");
-      }
-
-      // 5. Download directly using axios to bypass Baileys decryption issues
-      const axios = require("axios");
-      const response = await axios.get(media.url, {
-        headers: { "User-Agent": "WhatsApp/2.23.20.0" },
-        responseType: "arraybuffer"
-      });
-
-      const buffer = Buffer.from(response.data, "binary");
-      console.log("[VV] Downloaded buffer size:", buffer.length);
-
-      // 6. Send the media back
-      await s.sendMessage(c.from, { 
-        [type.replace("Message", "")]: buffer, 
-        caption: `📸 *View Once Opened*` 
-      }, { quoted: m });
-
-      console.log("[VV] Successfully sent!");
-
-    } catch (err) {
-      console.error("[VV] CRITICAL ERROR:", err.message);
-      c.reply(`❌ Failed to open View Once: ${err.message}`);
+      await openViewOnce(s, m, c, false);
+    } catch (e) {
+      console.error("[vv]", e);
+      c.reply("❌ Failed: " + e.message);
     }
   },
 
   vv2: async (s, m, a, c) => {
-    return commands.vv(s, m, a, c);
+    try {
+      await openViewOnce(s, m, c, true);
+    } catch (e) {
+      console.error("[vv2]", e);
+      c.reply("❌ Failed: " + e.message);
+    }
   },
-  
+
   setbotname: async (s, m, a, c) => {
     if (!c.isOwner) return;
     const name = a.join(" ").trim();
@@ -575,7 +615,7 @@ const commands = {
     if (!a[0]) return c.reply("Usage: " + c.prefix + "grep <pattern> [path]");
     const searchPath = a[1] || ".";
     try {
-      const out = execSync("grep -rn --exclude-dir={node_modules,.git} " + JSON.stringify(a[0]) + " " + JSON.stringify(searchPath) + " | head -n 25", { encoding: "utf8" }).trim();
+      const out = execSync("grep -rn --exclude-dir=node_modules --exclude-dir=.git " + JSON.stringify(a[0]) + " " + JSON.stringify(searchPath) + " | head -n 25", { encoding: "utf8" }).trim();
       return c.reply("🔎 *grep* `" + a[0] + "`\n```\n" + (out || "No matches") + "\n```");
     } catch (e) {
       return c.reply("🔎 *grep* `" + a[0] + "`: No matches or error.");
@@ -1202,42 +1242,41 @@ const commands = {
     }
   },
 
+  // .save = re-send any replied image / video / audio / document (view-once too)
   save: async (s, m, a, c) => {
     try {
-      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-      if (!quoted) return c.reply("❌ Reply to an image, video, or View Once to save it.");
+      const outer = unwrap(m.message);
+      const ctxInfo = outer?.[typeOf(outer)]?.contextInfo;
+      if (!ctxInfo?.quotedMessage) {
+        return c.reply("❌ Reply to an image, video, audio or document to save it.");
+      }
 
-      // Unwrap View Once
-      let msg = quoted.viewOnceMessageV2?.message || 
-                quoted.viewOnceMessageV2Extension?.message || 
-                quoted.viewOnceMessage?.message || 
-                quoted;
-
-      const type = Object.keys(msg)[0];
-      
+      const msg = unwrap(ctxInfo.quotedMessage);
+      const type = typeOf(msg);
       if (!["imageMessage", "videoMessage", "audioMessage", "documentMessage"].includes(type)) {
         return c.reply("❌ Not a valid media file.");
       }
 
       const media = msg[type];
-      
-      // Use the native direct download without the broken function
-      const axios = require("axios");
-      const response = await axios.get(media.url, {
-        headers: { "User-Agent": "WhatsApp/2.23.20.0" },
-        responseType: "arraybuffer"
-      });
-      
-      const buffer = Buffer.from(response.data, "binary");
+      if (!media?.mediaKey) return c.reply("❌ WhatsApp did not include the media key, so it can't be saved.");
 
-      await s.sendMessage(c.from, { 
-        [type.replace("Message", "")]: buffer, 
-        caption: `📥 *Media Saved*` 
-      }, { quoted: m });
+      const kind = type.replace("Message", ""); // image | video | audio | document
+      const buffer = await downloadBuffer(media, kind);
+      if (!buffer || !buffer.length) return c.reply("❌ Download returned an empty file.");
 
+      const out =
+        kind === "document"
+          ? { document: buffer, mimetype: media.mimetype, fileName: media.fileName || "file" }
+          : kind === "audio"
+          ? { audio: buffer, mimetype: media.mimetype || "audio/ogg; codecs=opus", ptt: !!media.ptt }
+          : { [kind]: buffer, caption: "📥 *Media Saved*" };
+
+      await s.sendMessage(c.from, out, { quoted: m });
     } catch (err) {
+      console.error("[save]", err);
       c.reply(`❌ Failed to save media: ${err.message}`);
     }
   },
+};
 
 module.exports = commands;
