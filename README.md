@@ -40,13 +40,13 @@
 
 <div align="center">
 
-<a href="https://render.com/deploy?repo=https://github.com/fellix-234/KLAUS-MD">
+<a href="https://render.com/deploy?repo=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD">
   <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="40" />
 </a>
 &nbsp;
  <a href="https://dashboard.heroku.com/new?template=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD"><img src="https://img.shields.io/badge/HerokuHosting-6762A6?style=for-the-badge&logo=heroku&logoColor=white&logoSize=auto"/></a>
 &nbsp;
-<a href="https://railway.app/new/template?template=https://github.com/fellix-234/KLAUS-MD">
+<a href="https://railway.app/new/template?template=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD">
   <img src="https://img.shields.io/badge/Deploy%20on-Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white" alt="Deploy to Railway" height="40" />
 </a>
 
@@ -85,18 +85,6 @@
 </div>
 
 ---
-
-## 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐩𝐫𝐨𝐣𝐞𝐜𝐭 𝐢𝐧𝐟𝐨🔥
-
-| 𝐏𝐫𝐨𝐝𝐮𝐜𝐭 𝐃𝐞𝐭𝐚𝐢𝐥 | 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐢𝐧𝐟𝐨 |
-| --- | --- |
-| Product name | 🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 |
-| Full product description | Next-Gen whatsapp bot developed by 𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 |
-| Developer and publisher | 𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 |
-| Official pairing website | https://his-excellency-xmd.onrender.com |
-| Main bot source code | https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD |
-| WhatsApp Channel | [ 𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲™](https://whatsapp.com/channel/0029VbBo6eD89inaLb2rjY2A)) |
-| Support | [𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲™](https://wa.me/254738993575) |
 
 
 **🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 — WhatsApp automation by 𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲.**
