@@ -152,50 +152,55 @@ const commands = {
   antidelete: async (s, m, a, c) => handleToggle(c, "antidelete", "Anti-Delete"),
 
   // ================= CONTACT TOOLS =================
-  vv: async (s, m, a, c) => {
-    console.log("[owner_tools] vv called");
+    vv: async (s, m, a, c) => {
+    try {
+      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted) return c.reply("❌ Please reply to a View Once message.");
+      
+      if (quoted.extendedTextMessage?.contextInfo?.quotedMessage) {
+        quoted = quoted.extendedTextMessage.contextInfo.quotedMessage;
+      }
 
-    if (!c.isOwner) {
-      return c.reply("❌ Owner only. Your number was not recognized as owner.");
+      let targetMsg = quoted.viewOnceMessageV2?.message || 
+                      quoted.viewOnceMessageV2Extension?.message || 
+                      quoted.viewOnceMessage?.message || 
+                      quoted;
+
+      const type = Object.keys(targetMsg)[0];
+
+      if (!["imageMessage", "videoMessage"].includes(type)) {
+        return c.reply("❌ This is not a View Once image or video.");
+      }
+
+      const media = targetMsg[type];
+
+      // Check if the mediaKey is actually there
+      if (!media.mediaKey && !media.directPath) {
+        return c.reply("❌ *Media key missing.* This happens when WhatsApp blocks the decryption key for older View Once messages. Please send a NEW View Once after the bot is online, then reply .vv");
+      }
+
+      const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
+      const stream = await downloadContentFromMessage(media, type.replace("Message", ""));
+      
+      let buffer = Buffer.from([]);
+      for await (const chunk of stream) {
+        buffer = Buffer.concat([buffer, chunk]);
+      }
+
+      await s.sendMessage(c.from, { 
+        [type.replace("Message", "")]: buffer, 
+        caption: `📸 *View Once Opened*` 
+      }, { quoted: m });
+
+    } catch (err) {
+      c.reply(`❌ Failed: ${err.message}`);
     }
-
-    const result = await viewonce.openFromReply(m, s);
-    if (!result.found) return c.reply(viewonce.errorText(result));
-
-    await viewonce.sendOpened(
-      s,
-      c.from,
-      result.found,
-      result.buffer,
-      result.found.media.caption || "📸 *View Once Opened*",
-      { quoted: m }
-    );
   },
 
   vv2: async (s, m, a, c) => {
-    console.log("[owner_tools] vv2 called");
-
-    if (!c.isOwner) {
-      return c.reply("❌ Owner only. Your number was not recognized as owner.");
-    }
-
-    const result = await viewonce.openFromReply(m, s);
-    if (!result.found) return c.reply(viewonce.errorText(result));
-
-    const targetNum = viewonce.norm(process.env.OWNER_NUMBER || C.OWNER_NUMBER || s.user?.id);
-    if (!targetNum) return c.reply("❌ Owner JID/number is not configured.");
-    const botJid = `${targetNum}@s.whatsapp.net`;
-
-    await viewonce.sendOpened(
-      s,
-      botJid,
-      result.found,
-      result.buffer,
-      `📸 *View Once Opened (private)*\n\nFrom chat: ${c.from}`
-    );
-
-    if (c.from !== botJid) await c.reply("✅ Sent to your private chat.");
+    return commands.vv(s, m, a, c);
   },
+  
   setbotname: async (s, m, a, c) => {
     if (!c.isOwner) return;
     const name = a.join(" ").trim();
@@ -1179,88 +1184,42 @@ const commands = {
     }
   },
 
-savestatus: async (s, m, a, c) => {
-    if (!c.isOwner) return;
-
-    // 1. Try view-once first
-    const res = await viewonce.openFromReply(m, s);
-    if (res && res.found && res.buffer) {
-      await viewonce.sendOpened(
-        s,
-        c.from,
-        res.found,
-        res.buffer,
-        res.found.media?.caption || "💾 *Saved Media / Status*"
-      );
-      return;
-    }
-
-    // 2. Unwrap quoted message (including ephemeral wrappers)
-    const ci =
-      m.message?.extendedTextMessage?.contextInfo ||
-      m.message?.imageMessage?.contextInfo ||
-      m.message?.videoMessage?.contextInfo;
-
-    let quoted = ci?.quotedMessage;
-    for (let i = 0; i < 6 && quoted?.ephemeralMessage?.message; i++) {
-      quoted = quoted.ephemeralMessage.message;
-    }
-
-    if (!quoted) {
-      return c.reply("Reply to a status, view-once, or media message with " + c.prefix + "save");
-    }
-
-    // 3. Handle regular quoted video, image, or audio (like a replied 0:30 video)
-    const mediaMap = [
-      ["videoMessage", "video", "video/mp4"],
-      ["imageMessage", "image", "image/jpeg"],
-      ["audioMessage", "audio", "audio/mpeg"]
-    ];
-
-    for (const [msgKey, kind, defaultMime] of mediaMap) {
-      const mediaObj = quoted[msgKey];
-      if (mediaObj) {
-        const stream = await downloadContentFromMessage(mediaObj, kind);
-        const chunks = [];
-        for await (const chunk of stream) chunks.push(chunk);
-        const buffer = Buffer.concat(chunks);
-
-        const caption = mediaObj.caption || " *🔥༒𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲' 𝐗𝐦𝐝 𝟎𝟎𝟏™༒🔥 𝐢𝐬 𝐨𝐧 𝐟𝐢𝐫𝐞🔥 / Status*";
-        if (kind === "audio") {
-          await s.sendMessage(
-            c.from,
-            { audio: buffer, mimetype: mediaObj.mimetype || defaultMime, ptt: Boolean(mediaObj.ptt) },
-            { quoted: m }
-          );
-        } else {
-          await s.sendMessage(
-            c.from,
-            { [kind]: buffer, mimetype: mediaObj.mimetype || defaultMime, caption },
-            { quoted: m }
-          );
-        }
-        return;
-      }
-    }
-
-    // 4. Fallback to quoted text
-    const quotedText =
-      quoted.conversation ||
-      quoted.extendedTextMessage?.text ||
-      quoted.documentWithCaptionMessage?.message?.documentMessage?.caption;
-
-    if (quotedText) {
-      return c.reply("💾 *Saved Text:*\n\n" + quotedText);
-    }
-
-    return c.reply("Reply to a status, view-once, or media message with " + c.prefix + "save");
-  },
-
   save: async (s, m, a, c) => {
-    return commands.savestatus(s, m, a, c);
+    try {
+      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+      if (!quoted) return c.reply("❌ Reply to an image, video, or View Once to save it.");
+
+      // Unwrap View Once
+      let msg = quoted.viewOnceMessageV2?.message || 
+                quoted.viewOnceMessageV2Extension?.message || 
+                quoted.viewOnceMessage?.message || 
+                quoted;
+
+      const type = Object.keys(msg)[0];
+      
+      if (!["imageMessage", "videoMessage", "audioMessage", "documentMessage"].includes(type)) {
+        return c.reply("❌ Not a valid media file.");
+      }
+
+      const media = msg[type];
+      
+      // Use the native direct download without the broken function
+      const axios = require("axios");
+      const response = await axios.get(media.url, {
+        headers: { "User-Agent": "WhatsApp/2.23.20.0" },
+        responseType: "arraybuffer"
+      });
+      
+      const buffer = Buffer.from(response.data, "binary");
+
+      await s.sendMessage(c.from, { 
+        [type.replace("Message", "")]: buffer, 
+        caption: `📥 *Media Saved*` 
+      }, { quoted: m });
+
+    } catch (err) {
+      c.reply(`❌ Failed to save media: ${err.message}`);
+    }
   },
-
-
-  };
 
 module.exports = commands;
