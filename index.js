@@ -15,10 +15,11 @@ const {
   default: makeWASocket,
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
-  downloadMediaMessage,
+  fetchLatestBaileysVersion,
+  downloadContentFromMessage,
   DisconnectReason,
-  Browsers
-} = baileys;
+  Browsers,
+} = require("@whiskeysockets/baileys");
 
 const fetchLatestVersion =
   baileys.fetchLatestBaileysVersion ||
