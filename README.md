@@ -31,16 +31,12 @@
 <a href="https://his-excellency-xmd.onrender.com">
   <img src="https://img.shields.io/badge/🔐_Get-Session-2563EB?style=for-the-badge&logoColor=white" alt="Get Session" height="40" />
 </a>
-&nbsp;
-<a href="https://his-excellency-xmd.onrender/export">
-  <img src="https://img.shields.io/badge/📤_Export-Session_String-F97316?style=for-the-badge&logoColor=white" alt="Export Session" height="40" />
-</a>
 
 </div>
 
 ---
 
-## 𝐃𝐞𝐩𝐥𝐨𝐲 𝐮𝐫 𝐛𝐨𝐭✅
+## 𝐃𝐞𝐩𝐥𝐨𝐲 𝐛𝐨𝐭✅
 
 <div align="center">
 
