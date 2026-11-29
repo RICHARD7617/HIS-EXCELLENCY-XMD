@@ -28,14 +28,14 @@ const commands = {
   },
   repo: async (s, m, a, c) => {
     const repoUrl = "https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD";
-    const imageUrl = "https://i.ibb.co/m5XvzLZn/789312781119.jpg";
+    const imageUrl = "https://u.pone.rs/hjbllvpk.jpeg";
 
     const caption = `╭─⌈ 🔥𝐇𝐈𝐒 𝐄𝐗𝐂𝐄𝐋𝐋𝐄𝐍𝐂𝐘-𝐗𝐌𝐃|𝟎𝟎𝟏🔥 ⌋
 │
 │ ✧ *𝐍𝐚𝐦𝐞* : 𝐇𝐢𝐬 𝐗𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐗𝐦𝐝𝟎𝟎𝟏
 │ ✧ *𝐎𝐰𝐧𝐞𝐫* : 𝐇𝐢𝐬 𝐗𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲
-│ ✧ *𝐒𝐭𝐚𝐫𝐬* : 1 ⭐
-│ ✧ *𝐅𝐨𝐫𝐤𝐬* : 3 🍴
+│ ✧ *𝐒𝐭𝐚𝐫𝐬* : 3 ⭐
+│ ✧ *𝐅𝐨𝐫𝐤𝐬* : 5 🍴
 │ ✧ *𝐒𝐢𝐳𝐞* : 𝟏𝟔𝟏 𝐊𝐁
 │ ✧   𝐃𝐨𝐧'𝐭 𝐟𝐨𝐫𝐠𝐞𝐭🔥
 │  𝐭𝐨 𝐟𝐨𝐫𝐤 𝐚𝐧𝐝 𝐬𝐭𝐚𝐫 𝐭𝐡𝐞 𝐫𝐞𝐩𝐨.🙏
