@@ -1,6 +1,6 @@
 "use strict";
 
-const C = require("../config");
+const C = require("../secrets/config");
 const { Sticker, StickerTypes } = require("wa-sticker-formatter");
 const { getQuotedMessage, getMedia, downloadMedia } = require("../lib/media");
 
