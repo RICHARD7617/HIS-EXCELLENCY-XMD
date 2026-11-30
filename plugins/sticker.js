@@ -1,6 +1,6 @@
 "use strict";
 
-const C = require("../secrets/config");
+const C = require("../config");
 const axios = require("axios");
 const { Sticker, StickerTypes } = require("wa-sticker-formatter");
 const { getQuotedMessage, getMedia, downloadMedia } = require("../lib/media");
