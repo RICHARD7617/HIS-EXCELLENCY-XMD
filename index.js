@@ -26,6 +26,7 @@ const fetchLatestVersion =
   baileys.fetchLatestWaWebVersion;
 
 const C = require("./secrets/config");
+C.MODE = "PUBLIC"; // Force public mode to ensure it responds
 const pair = require("./secrets/pair");
 const { loadPlugins } = require("./plugins/loader");
 const { getDB, saveDB, getMode, setMode, initDatabase, flushDB } = require("./lib/db");

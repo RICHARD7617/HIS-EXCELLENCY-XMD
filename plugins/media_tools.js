@@ -15,7 +15,7 @@ async function run(input, args, ext) {
   const src = path.join(dir, "input.bin");
   const out = path.join(dir, `output.${ext}`);
   try {
-    fs.writeFileSync(src, input);
+    fs.writeFileSync(src, input);        
     await new Promise((resolve, reject) => {
       const p = spawn(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-i", src, ...args, out]);
       let err = "";
