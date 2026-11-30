@@ -24,12 +24,7 @@
       "value": "",
       "required": false
     },
-    "APIX_API_KEY": {
-      "description": "OPTIONAL: APIX AI and media API key. Leave blank to use the default fallback key.",
-      "value": "wxa_fallback_key_placeholder", 
-      "required": false
-    }
-  },
+  
   "formation": {
     "web": {
       "quantity": 1,
