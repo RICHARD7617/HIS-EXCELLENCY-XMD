@@ -25,9 +25,9 @@ const fetchLatestVersion =
   baileys.fetchLatestBaileysVersion ||
   baileys.fetchLatestWaWebVersion;
 
-const C = require("./secrets/config");
+const C = require("./config");
 C.MODE = "PUBLIC"; // Force public mode to ensure it responds
-const pair = require("./secrets/pair");
+const pair = require("./pair");
 const { loadPlugins } = require("./plugins/loader");
 const { getDB, saveDB, getMode, setMode, initDatabase, flushDB } = require("./lib/db");
 const { usePostgresAuthState, closeStorage } = require("./lib/storage");

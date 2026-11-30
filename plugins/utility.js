@@ -2,7 +2,7 @@
 
 const os = require("os");
 const axios = require("axios");
-const C = require("../secrets/config");
+const C = require("../config");
 
 const commands = {
   // ================= BASIC UTILITIES =================

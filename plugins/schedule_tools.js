@@ -1,6 +1,6 @@
 "use strict";
 
-const C = require("../secrets/config");
+const C = require("../config");
 
 const commands = {
   setschedule: async (s, m, a, c) => {

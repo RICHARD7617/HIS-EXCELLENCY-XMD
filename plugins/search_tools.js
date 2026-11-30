@@ -3,7 +3,7 @@
 const axios = require("axios");
 const yts = require("yt-search");
 const gis = require("g-i-s");
-const C = require("../secrets/config");
+const C = require("../config");
 
 function getEndpoint(key, fallback) {
   return C?.API_URLS?.[key] || process.env[`${key}_API_URL`] || fallback;

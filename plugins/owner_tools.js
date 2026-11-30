@@ -1,6 +1,6 @@
 "use strict";
 
-const C = require("../secrets/config");
+const C = require("../config");
 const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
 
 // UNIVERSAL TOGGLE HELPER

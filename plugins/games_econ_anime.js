@@ -2,7 +2,7 @@
 
 const axios = require("axios");
 const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-const C = require("../secrets/config");
+const C = require("../config");
 
 const commands = {};
 
