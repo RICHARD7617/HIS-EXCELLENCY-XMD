@@ -1,0 +1,3 @@
+[submodule "secrets"]
+	path = secrets
+	url = https://github.com/RICHARD7617/H-XMD-PRIVATE.git
