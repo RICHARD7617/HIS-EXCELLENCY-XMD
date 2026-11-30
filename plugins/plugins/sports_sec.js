@@ -1,7 +1,7 @@
 "use strict";
 
 const axios = require("axios");
-const C = require("../config");
+const C = require("../secrets/config");
 
 function getEndpoint(key, fallback) {
   return C?.API_URLS?.[key] || process.env[`${key}_API_URL`] || fallback;
