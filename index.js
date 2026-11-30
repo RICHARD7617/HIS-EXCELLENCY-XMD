@@ -1,6 +1,5 @@
 "use strict";
 
-const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
 const viewonce = require("./lib/viewonce");
 const { registerEventHandlers } = require("./lib/event-handlers");
 const fs = require("fs");
