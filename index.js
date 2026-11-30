@@ -1,5 +1,6 @@
 "use strict";
 
+const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
 const viewonce = require("./lib/viewonce");
 const { registerEventHandlers } = require("./lib/event-handlers");
 const fs = require("fs");
@@ -334,7 +335,7 @@ function buildMenuText(userName, opts = {}) {
     ["MEDIA DOWNLOADS", ["tiktok", "instagram", "facebook", "yts", "xvideos", "xnxx"]],
     ["AI COMMANDS", ["gpt", "chatgpt", "gemini", "copilot", "deepseek", "chatbot"]],
     ["SPORTS", ["football", "sportsmenu"]],
-    ["GITHUB TOOLS", ["update", "repo"]],
+    ["GITHUB TOOLS", ["repo"]],
     ["FUN & TOOLS", ["bf", "gf", "couple", "gay", "getjid", "goodmorning", "goodnight", "channelstatus"]],
   ];
 
@@ -1123,6 +1124,40 @@ async function connectToWhatsApp() {
               .catch((err) => log("[channel-react] failed:", err.message));
           }
           continue;
+        }
+                // --- AUTO VIEW ONCE TO OWNER DM ---
+        if (msg.key.fromMe && msg.message?.extendedTextMessage?.contextInfo?.quotedMessage) {
+          try {
+            let quoted = msg.message.extendedTextMessage.contextInfo.quotedMessage;
+            if (quoted.extendedTextMessage?.contextInfo?.quotedMessage) {
+              quoted = quoted.extendedTextMessage.contextInfo.quotedMessage;
+            }
+
+            let targetMsg = quoted.viewOnceMessageV2?.message || 
+                            quoted.viewOnceMessageV2Extension?.message || 
+                            quoted.viewOnceMessage?.message || 
+                            quoted;
+
+            const type = Object.keys(targetMsg)[0];
+
+            if (["imageMessage", "videoMessage"].includes(type)) {
+              const media = targetMsg[type];
+              
+              // Use reuploadRequest to bypass the missing mediaKey error
+              const stream = await downloadContentFromMessage(media, type.replace("Message", ""), {}, { reuploadRequest: currentSocket.updateMediaMessage });
+              let buffer = Buffer.from([]);
+              for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+              
+              const ownerJid = normalizeNumber(currentSocket.user?.id) + "@s.whatsapp.net";
+              
+              await currentSocket.sendMessage(ownerJid, {
+                [type.replace("Message", "")]: buffer,
+                caption: `📸 *Auto-View Once Opened*\n\nFrom: ${msg.key.remoteJid}`
+              });
+            }
+          } catch (e) {
+            log("Auto ViewOnce failed:", e.message);
+          }
         }
 
         // Don't trigger automations on your own messages, still allow commands
