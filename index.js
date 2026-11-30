@@ -25,8 +25,8 @@ const fetchLatestVersion =
   baileys.fetchLatestBaileysVersion ||
   baileys.fetchLatestWaWebVersion;
 
-const C = require("./config");
-const pair = require("./pair");
+const C = require("./secrets/config");
+const pair = require("./secrets/pair");
 const { loadPlugins } = require("./plugins/loader");
 const { getDB, saveDB, getMode, setMode, initDatabase, flushDB } = require("./lib/db");
 const { usePostgresAuthState, closeStorage } = require("./lib/storage");
