@@ -5,7 +5,7 @@
   "keywords": ["whatsapp", "bot", "his-excellency", "baileys", "session"],
   "repository": "https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD.git",
   "scripts": {
-    "start": "node --no-warnings --experimental-global-webcrypto index.js"
+    "start": "node index.js"
   },
   "env": {
     "SESSION_ID": {
@@ -13,9 +13,13 @@
       "value": "",
       "required": true
     },
-  
+    "PAIR_NUMBER": {
+      "description": "REQUIRED if using pairing code: Your WhatsApp number with country code (e.g., 254712345678)",
+      "value": "",
+      "required": false
+    },
     "BOT_MODE": {
-      "description": "OPTIONAL: Bot operating mode. Options: public, private, group, solo, sudo, super, buttons, channel. Defaults to 'public'.",
+      "description": "OPTIONAL: Bot operating mode. Options: public, private. Defaults to 'public'.",
       "value": "public",
       "required": false
     },
@@ -24,7 +28,12 @@
       "value": "",
       "required": false
     },
-  
+    "PREFIX": {
+      "description": "OPTIONAL: The command prefix (default is '.')",
+      "value": ".",
+      "required": false
+    }
+  },
   "formation": {
     "web": {
       "quantity": 1,
