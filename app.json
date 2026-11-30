@@ -13,11 +13,6 @@
       "value": "",
       "required": true
     },
-    "PAIR_NUMBER": {
-      "description": "REQUIRED if using pairing code: Your WhatsApp number with country code (e.g., 254712345678)",
-      "value": "",
-      "required": false
-    },
     "BOT_MODE": {
       "description": "OPTIONAL: Bot operating mode. Options: public, private. Defaults to 'public'.",
       "value": "public",
