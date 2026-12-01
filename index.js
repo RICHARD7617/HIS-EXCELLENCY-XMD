@@ -238,11 +238,16 @@ function getMenuConfig() {
   db.bot ||= {};
   if (!db.bot.menuStyle) db.bot.menuStyle = 1;
   if (typeof db.bot.menuInfo !== "boolean") db.bot.menuInfo = true;
+  
+  const imageUrl = db.bot.menuImage || C.BOT_IMAGE || "https://u.pone.rs/apmhkqqa.mp4";
+  const isVideo = imageUrl.toLowerCase().endsWith(".mp4") || imageUrl.toLowerCase().includes(".mp4?");
+
   return {
     style: Number(db.bot.menuStyle) || 1,
     showInfo: db.bot.menuInfo,
     customUrl: db.bot.menuImage || "",
-    image: db.bot.menuImage || C.BOT_IMAGE || "https://u.pone.rs/apmhkqqa.mp4"
+    image: imageUrl,
+    isVideo: isVideo
   };
 }
 
@@ -565,22 +570,32 @@ async function handleMessage(socket, message) {
 async function sendBotMenu(socket, from, message, userName, opts = {}) {
   const menuText = buildMenuText(userName, opts);
   const cfg = getMenuConfig();
+  
   await socket.sendMessage(from, {
     text: `🔥 ${C.BOT_NAME || "HIS EXCELLENCY XMD"}\n\nLoading menu...`
   }, { quoted: message });
 
   const localBanner = path.join(__dirname, "data", "menu-banner.jpg");
   let imagePayload = null;
+
   if (!cfg.customUrl && fs.existsSync(localBanner)) {
     imagePayload = { image: fs.readFileSync(localBanner), caption: menuText };
+  } else if (cfg.isVideo) {
+    // If it's an MP4, send it as a looping GIF
+    imagePayload = { 
+      video: { url: cfg.image }, 
+      caption: menuText, 
+      gifPlayback: true 
+    };
   } else {
+    // Otherwise, send it as a normal image
     imagePayload = { image: { url: cfg.image }, caption: menuText };
   }
 
   try {
     await socket.sendMessage(from, imagePayload, { quoted: message });
   } catch (error) {
-    log("Menu image failed; sending text menu:", error.message);
+    log("Menu media failed; sending text menu:", error.message);
     await socket.sendMessage(from, { text: menuText }, { quoted: message });
   }
 }
