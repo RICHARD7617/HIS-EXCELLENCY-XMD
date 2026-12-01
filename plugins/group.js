@@ -36,7 +36,52 @@ function targets(message, args) {
 }
 
 function isAdmin(p) {
-  return Boolean(p && (p.admin === "admin" || p.admin === "superadmin" || p.isAdmin));
+  return Boolean(
+    p &&
+      (p.admin === "admin" ||
+        p.admin === "superadmin" ||
+        p.isAdmin === true ||
+        p.isSuperAdmin === true)
+  );
+}
+
+function matchesParticipant(p, candidates) {
+  const fields = [p?.id, p?.jid, p?.lid, p?.phoneNumber];
+  for (const field of fields) {
+    if (!field) continue;
+    const raw = String(field).trim();
+    if (candidates.raw.has(raw)) return true;
+    const num = jidNumber(raw);
+    if (num && candidates.nums.has(num)) return true;
+  }
+  return false;
+}
+
+function collectIdentityCandidates(sock, rawJids) {
+  const raw = new Set();
+  const nums = new Set();
+
+  for (const jid of rawJids) {
+    if (!jid) continue;
+    const s = String(jid).trim();
+    raw.add(s);
+    const num = jidNumber(s);
+    if (num) nums.add(num);
+  }
+
+  for (const u of [sock?.user?.id, sock?.user?.lid]) {
+    if (!u) continue;
+    const s = String(u).trim();
+    raw.add(s);
+    const num = jidNumber(s);
+    if (num) {
+      nums.add(num);
+      raw.add(`${num}@s.whatsapp.net`);
+      raw.add(`${num}@lid`);
+    }
+  }
+
+  return { raw, nums };
 }
 
 async function metadata(sock, ctx) {
@@ -47,27 +92,27 @@ async function metadata(sock, ctx) {
 async function permissions(sock, ctx, message, requireBotAdmin = true) {
   const meta = await metadata(sock, ctx);
 
-  const senderNum = jidNumber(ctx.sender);
-  const selfNum = jidNumber(sock.user?.id);
-  const selfJid = sock.user?.id.split(":")[0] + "@s.whatsapp.net";
+  const senderCandidates = collectIdentityCandidates(sock, [
+    ctx.sender,
+    message?.key?.participant,
+    message?.key?.participantAlt,
+    message?.key?.remoteJid
+  ]);
 
-  const senderP = meta.participants.find(
-    (p) =>
-      jidNumber(p.id) === senderNum ||
-      jidNumber(p.jid) === senderNum ||
-      jidNumber(p.lid) === senderNum
-  );
+  if (!message?.key?.fromMe) {
+    for (const u of [sock?.user?.id, sock?.user?.lid]) {
+      const n = jidNumber(u);
+      if (n) senderCandidates.nums.delete(n);
+    }
+  }
 
-  const botP = meta.participants.find(
-    (p) =>
-      p.id === sock.user?.id ||
-      p.id === selfJid ||
-      p.jid === selfJid ||
-      p.lid === selfJid ||
-      jidNumber(p.id) === selfNum ||
-      jidNumber(p.jid) === selfNum ||
-      jidNumber(p.lid) === selfNum
-  );
+  const botCandidates = collectIdentityCandidates(sock, [
+    sock?.user?.id,
+    sock?.user?.lid
+  ]);
+
+  const senderP = meta.participants.find((p) => matchesParticipant(p, senderCandidates));
+  const botP = meta.participants.find((p) => matchesParticipant(p, botCandidates));
 
   if (!ctx.isOwner && !isAdmin(senderP)) {
     throw new Error("Only group admins can use this command.");
@@ -133,9 +178,9 @@ const commands = {
 
   promoteall: async (s, m, a, c) => {
     const meta = await permissions(s, c, m, true);
-    const botNum = jidNumber(s.user?.id);
+    const botCandidates = collectIdentityCandidates(s, [s.user?.id, s.user?.lid]);
     const ids = meta.participants
-      .filter((p) => !isAdmin(p) && jidNumber(p.id || p.jid || p.lid) !== botNum)
+      .filter((p) => !isAdmin(p) && !matchesParticipant(p, botCandidates))
       .map((p) => p.id || p.jid || p.lid)
       .filter(Boolean);
 
@@ -158,9 +203,9 @@ const commands = {
 
   demoteall: async (s, m, a, c) => {
     const meta = await permissions(s, c, m, true);
-    const botNum = jidNumber(s.user?.id);
+    const botCandidates = collectIdentityCandidates(s, [s.user?.id, s.user?.lid]);
     const ids = meta.participants
-      .filter((p) => isAdmin(p) && jidNumber(p.id || p.jid || p.lid) !== botNum)
+      .filter((p) => isAdmin(p) && !matchesParticipant(p, botCandidates))
       .map((p) => p.id || p.jid || p.lid)
       .filter(Boolean);
 
@@ -184,16 +229,21 @@ const commands = {
   kickall: async (s, m, a, c) => {
     const meta = await permissions(s, c, m, true);
 
-    const botNum = jidNumber(s.user?.id);
-    const senderNum = jidNumber(c.sender);
+    const botCandidates = collectIdentityCandidates(s, [s.user?.id, s.user?.lid]);
+    const senderCandidates = collectIdentityCandidates(s, [
+      c.sender,
+      m?.key?.participant,
+      m?.key?.participantAlt
+    ]);
+    const ownerNum = jidNumber(meta.owner);
 
     const ids = meta.participants
       .filter((p) => {
-        const n = jidNumber(p.id || p.jid || p.lid);
-        if (n === botNum) return false;
-        if (n === senderNum) return false;
+        if (matchesParticipant(p, botCandidates)) return false;
+        if (matchesParticipant(p, senderCandidates)) return false;
         if (isAdmin(p)) return false;
-        if (meta.owner && jidNumber(meta.owner) === n) return false;
+        const n = jidNumber(p.id || p.jid || p.lid);
+        if (ownerNum && n === ownerNum) return false;
         return true;
       })
       .map((p) => p.id || p.jid || p.lid)

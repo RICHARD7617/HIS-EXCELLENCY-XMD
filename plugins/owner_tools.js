@@ -82,71 +82,125 @@ const commands = {
   // ================= CONTACT TOOLS (VV & SAVE) =================
   vv: async (s, m, a, c) => {
     try {
-      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-      if (!quoted) return c.reply("❌ Please reply to a View Once message.");
-      
-      if (quoted.extendedTextMessage?.contextInfo?.quotedMessage) {
-        quoted = quoted.extendedTextMessage.contextInfo.quotedMessage;
+      const res = await viewonce.openFromReply(m, s);
+
+      if (res && res.found && res.buffer) {
+        const caption = res.found.media?.caption
+          ? `📸 *View Once Opened*\n\n${res.found.media.caption}`
+          : "📸 *View Once Opened*";
+
+        await viewonce.sendOpened(s, c.from, res.found, res.buffer, caption, { quoted: m });
+        return;
       }
 
-      let targetMsg = quoted.viewOnceMessageV2?.message || 
-                      quoted.viewOnceMessageV2Extension?.message || 
-                      quoted.viewOnceMessage?.message || 
-                      quoted;
-
-      const type = Object.keys(targetMsg)[0];
-
-      if (!["imageMessage", "videoMessage"].includes(type)) {
-        return c.reply("❌ This is not a View Once image or video.");
+      if (res?.error) {
+        return c.reply(viewonce.errorText(res));
       }
 
-      const media = targetMsg[type];
-
-      const stream = await downloadContentFromMessage(media, type.replace("Message", ""), {}, { reuploadRequest: s.updateMediaMessage });
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-
-      await s.sendMessage(c.from, { 
-        [type.replace("Message", "")]: buffer, 
-        caption: `📸 *View Once Opened*` 
-      }, { quoted: m });
-
+      return c.reply("❌ Please reply to a View Once message.");
     } catch (err) {
-      c.reply(`❌ Failed to open View Once: ${err.message}`);
+      return c.reply(`❌ Failed to open View Once: ${err.message}`);
     }
   },
 
   save: async (s, m, a, c) => {
     try {
-      let quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-      if (!quoted) return c.reply("❌ Reply to an image, video, or View Once.");
+      // 1. Check View Once first via cached/unwrapped handler
+      const voRes = await viewonce.openFromReply(m, s);
+      if (voRes && voRes.found && voRes.buffer) {
+        const caption = voRes.found.media?.caption
+          ? `📥 *Media Saved*\n\n${voRes.found.media.caption}`
+          : "📥 *Media Saved*";
 
-      let msg = quoted.viewOnceMessageV2?.message || 
-                quoted.viewOnceMessageV2Extension?.message || 
-                quoted.viewOnceMessage?.message || 
-                quoted;
+        await viewonce.sendOpened(s, c.from, voRes.found, voRes.buffer, caption, { quoted: m });
+        return;
+      }
 
-      const type = Object.keys(msg)[0];
+      // 2. Unwrap quoted message (including ephemeral / viewOnce wrappers)
+      const ci =
+        m.message?.extendedTextMessage?.contextInfo ||
+        m.message?.imageMessage?.contextInfo ||
+        m.message?.videoMessage?.contextInfo ||
+        m.message?.audioMessage?.contextInfo ||
+        m.message?.documentMessage?.contextInfo;
+
+      let quoted = ci?.quotedMessage;
+      if (!quoted) return c.reply("❌ Reply to an image, video, audio, or View Once.");
+
+      for (let i = 0; i < 6 && quoted && typeof quoted === "object"; i++) {
+        const inner =
+          quoted.ephemeralMessage?.message ||
+          quoted.viewOnceMessageV2?.message ||
+          quoted.viewOnceMessageV2Extension?.message ||
+          quoted.viewOnceMessage?.message ||
+          quoted.documentWithCaptionMessage?.message ||
+          quoted.associatedChildMessage?.message;
+        if (!inner) break;
+        quoted = inner;
+      }
+
       const validTypes = ["imageMessage", "videoMessage", "audioMessage", "documentMessage"];
-      
-      if (!validTypes.includes(type)) {
+      const type = validTypes.find((k) => quoted && typeof quoted[k] === "object");
+
+      if (!type) {
+        const quotedText =
+          quoted?.conversation ||
+          quoted?.extendedTextMessage?.text ||
+          "";
+        if (quotedText) {
+          return c.reply(`📥 *Text Saved*\n\n${quotedText}`);
+        }
         return c.reply("❌ Not a savable media file.");
       }
 
-      const media = msg[type];
-      const stream = await downloadContentFromMessage(media, type.replace("Message", ""), {}, { reuploadRequest: s.updateMediaMessage });
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+      const media = quoted[type];
+      const kind = type.replace("Message", "");
+      const stream = await downloadContentFromMessage(media, kind);
 
-      const caption = media.caption ? media.caption : "";
-      
-      await s.sendMessage(c.from, { 
-        [type.replace("Message", "")]: buffer, 
-        caption: `📥 *Media Saved*\n\n${caption}` 
-      }, { quoted: m });
-      
-    } catch (err) { 
-      c.reply(`❌ Failed to save: ${err.message}`); 
+      let buffer = Buffer.from([]);
+      for await (const chunk of stream) {
+        buffer = Buffer.concat([buffer, chunk]);
+      }
+
+      if (kind === "audio") {
+        await s.sendMessage(
+          c.from,
+          {
+            audio: buffer,
+            mimetype: media.mimetype || "audio/mpeg",
+            ptt: Boolean(media.ptt)
+          },
+          { quoted: m }
+        );
+        return;
+      }
+
+      if (kind === "document") {
+        await s.sendMessage(
+          c.from,
+          {
+            document: buffer,
+            fileName: media.fileName || `saved_${Date.now()}`,
+            mimetype: media.mimetype || "application/octet-stream",
+            ...(media.caption ? { caption: `📥 *Media Saved*\n\n${media.caption}` } : {})
+          },
+          { quoted: m }
+        );
+        return;
+      }
+
+      const caption = media.caption ? `📥 *Media Saved*\n\n${media.caption}` : "📥 *Media Saved*";
+      await s.sendMessage(
+        c.from,
+        {
+          [kind]: buffer,
+          mimetype: media.mimetype || (kind === "video" ? "video/mp4" : "image/jpeg"),
+          caption
+        },
+        { quoted: m }
+      );
+    } catch (err) {
+      return c.reply(`❌ Failed to save: ${err.message}`);
     }
   }
 };
