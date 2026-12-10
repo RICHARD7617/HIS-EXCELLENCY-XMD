@@ -1,0 +1,49 @@
+{
+  "name": "HIS EXCELLENCY XMD 001",
+  "description": "Professional WhatsApp Bot with auto-session authentication",
+  "logo": "https://u.pone.rs/vruliovd.jpeg",
+  "keywords": ["whatsapp", "bot", "his-excellency", "baileys", "session"],
+  "repository": "https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD.git",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "env": {
+    "SESSION_ID": {
+      "description": "REQUIRED: Your WhatsApp session ID. Must begin with 'XMD~'",
+      "value": "",
+      "required": true
+    },
+    "BOT_MODE": {
+      "description": "OPTIONAL: Bot operating mode. Options: public, private. Defaults to 'public'.",
+      "value": "public",
+      "required": false
+    },
+    "OWNER_NUMBER": {
+      "description": "OPTIONAL: Your WhatsApp number with country code (e.g., 254700000000).",
+      "value": "",
+      "required": false
+    },
+    "PREFIX": {
+      "description": "OPTIONAL: The command prefix (default is '.')",
+      "value": ".",
+      "required": false
+    }
+  },
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "buildpacks": [
+    {
+      "url": "heroku/nodejs"
+    },
+    {
+      "url": "https://github.com/jonathanong/heroku-buildpack-ffmpeg-latest.git"
+    },
+    {
+      "url": "https://github.com/clhuang/heroku-buildpack-webp-binaries.git"
+    }
+  ]
+}

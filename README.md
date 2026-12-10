@@ -1,0 +1,92 @@
+
+<div align="center">
+
+  <h1>🔥𝐇𝐢𝐬•𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲-𝐱𝐦𝐝 𝟎𝟎𝟏🔥</h1>
+
+  <a href="https://git.io/typing-svg">
+    <img src="https://readme-typing-svg.demolab.com?font=Rockwell&size=35&pause=1000&color=FFB000&center=true&width=800&height=100&lines=His+Excellency+XMD+01;Next+Generation+WhatsApp+Bot;Developed+by+His+Excellency" alt="Typing SVG"/>
+  </a>
+
+</div>
+
+
+<p align="center">
+  <a href="https://fei-xmd.benfeilab.com">
+    <img src="https://u.pone.rs/hjbllvpk.jpeg" alt="🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 WhatsApp bot by His Excellency" width="720">
+  </a>
+</p>
+
+---
+
+<div align="center">
+  <img src="https://readme-typing-svg.demolab.com/?lines=Smart.+Powerful.+Reliable;Built+to+redefine+your+whatsapp+experience" alt="Typing SVG" />
+</div>
+
+---
+
+## 𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐞 𝐒𝐞𝐬𝐬𝐢𝐨𝐧 𝐈𝐃👇
+
+<div align="center">
+
+<a href="https://hisexcellency-xmd.onrender.com">
+  <img src="https://img.shields.io/badge/🔐_Get-Session-2563EB?style=for-the-badge&logoColor=white" alt="Get Session" height="40" />
+</a>
+
+</div>
+
+---
+
+## 𝐃𝐞𝐩𝐥𝐨𝐲 𝐛𝐨𝐭✅
+
+<div align="center">
+
+<a href="https://render.com/deploy?repo=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD">
+  <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="40" />
+</a>
+&nbsp;
+ <a href="https://dashboard.heroku.com/new?template=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD"><img src="https://img.shields.io/badge/HerokuHosting-6762A6?style=for-the-badge&logo=heroku&logoColor=white&logoSize=auto"/></a>
+&nbsp;
+<a href="https://railway.app/new/template?template=https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD">
+  <img src="https://img.shields.io/badge/Deploy%20on-Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white" alt="Deploy to Railway" height="40" />
+</a>
+
+</div>
+
+---
+
+## 𝐐𝐮𝐢𝐜𝐤 𝐚𝐜𝐭𝐢𝐨𝐧𝐬👽
+
+<p align="center">
+  <a href="https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD">
+    <img src="https://img.shields.io/badge/⭐_Star_this_repo-top_right_corner-f1c40f?style=for-the-badge&logo=github&logoColor=white" alt="Star 🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 on GitHub">
+  </a>
+
+<a href="https://github.com/RICHARD7617/HIS-EXCELLENCY-XMD/fork">
+  <img src="https://img.shields.io/badge/Fork%20Repo-FFB000?style=for-the-badge&logo=github&logoColor=white&logoSize=auto"/>
+</a>
+
+
+</p>
+
+## 𝐓𝐡𝐞 𝐝𝐞𝐯👀
+
+<div align="center">
+
+<img src="https://u.pone.rs/cdbojbls.jpeg" width="110" style="border-radius: 50%;" alt="His Excellency" />
+
+### **His Excellency**
+
+*Hxmd001 Builder. Record Breaker.*
+
+<a href="https://wa.me/254738993575">
+  <img src="https://img.shields.io/badge/Chat_on-WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp" />
+</a>
+
+</div>
+
+---
+
+
+**🔥𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲 𝐱𝐦𝐝 𝟎𝟎𝟏🔥 — WhatsApp automation by 𝐇𝐢𝐬 𝐄𝐱𝐜𝐞𝐥𝐥𝐞𝐧𝐜𝐲.**
+
+⚡ *ᴘᴏᴡᴇʀᴇᴅ ʙʏ Wrexustech*
