@@ -335,7 +335,7 @@ function buildMenuText(userName, opts = {}) {
     ["PRIVACY CONTROLS", ["online", "privacy", "receipt", "profilepic", "viewer", "lastseen"]],
     ["GENERAL UTILITIES", ["alive", "ping", "ping2", "time", "uptime", "runtime", "define", "remind", "sessioninfo", "weather", "wiki", "translate", "iplookup", "getip", "getpp", "getgpp", "getdesc"]],
     ["CONVERSION & MEDIA", ["url", "take", "save", "rename", "toimage", "tosticker", "toaudio", "tovoice"]],
-    ["CONTACT TOOLS", ["vv", "save", "vv2"]],
+    ["CONTACT TOOLS", ["vv", "save", "vvstatus", "vv2"]],
     ["MUSIC", ["play", "song", "video", "shazam", "spotify"]],
     ["MEDIA DOWNLOADS", ["tiktok",  "twitter", "threads", "pinterest", "capcut", "instagram", "facebook", "yts", "xvideos", "xnxx"]],
     ["AI COMMANDS", ["gpt", "chatgpt", "gemini", "copilot", "deepseek", "chatbot"]],
