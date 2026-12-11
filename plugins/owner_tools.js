@@ -176,7 +176,16 @@ const commands = {
       "Copies saved: *" + st.copiesOnDisk + "* (" + st.diskKB + " KB)\n" +
       "Downloading now: *" + st.downloading + "*\n" +
       "Media indexed for .save: *" + st.mediaIndexed + "*\n" +
-      "Copies kept for: *" + st.ttlMinutes + " min*"
+      "Copies kept for: *" + st.ttlMinutes + " min*" +
+      (st.lastSeen.length
+        ? "\n\n*Last View Once received:*\n" +
+          st.lastSeen.map((x) => "• " + x.type + " " + x.agoSec + "s ago | from me: " + (x.fromMe ? "yes" : "no") +
+            " | media key: " + (x.key ? "yes" : "NO")).join("\n")
+        : "\n\nNo View Once received since the bot started.") +
+      (st.recent.length
+        ? "\n\n*Last non-text messages the bot received:*\n" +
+          st.recent.map((x) => "• " + x.agoSec + "s ago" + (x.fromMe ? " (me)" : "") + ": " + x.struct).join("\n")
+        : "")
     );
   },
 
